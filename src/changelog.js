@@ -17,7 +17,8 @@ var CHANGELOG = [
     version: "1.9.4",
     date: "30 Aug 2026",
     changes: [
-      "New Copy report button for when a video will not play."
+      "New Copy report button for when a video will not play.",
+      "The report now reads the video page, not a hidden frame."
     ]
   },
   {

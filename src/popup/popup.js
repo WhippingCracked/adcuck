@@ -574,7 +574,14 @@
         var t = tabs && tabs[0];
         if (!t || !t.id) return done("", false);
 
-        chrome.tabs.sendMessage(t.id, { type: "cb:report" }, function (res) {
+        /* frameId 0 = the page itself.
+         *
+         * Without it the message goes to EVERY frame and the first reply
+         * wins. YouTube keeps a hidden sign-in frame on the page
+         * (/RotateCookiesPage), our scripts run in it too, and it answered
+         * first - so the first real report came back describing a frame with
+         * no video in it at all. */
+        chrome.tabs.sendMessage(t.id, { type: "cb:report" }, { frameId: 0 }, function (res) {
           if (chrome.runtime.lastError || !res || !res.text) {
             /* The content script is not in this tab - usually because the tab
              * was open before AdCuck was installed or reloaded. Say what to do
@@ -614,7 +621,8 @@
       return;
     }
 
-    chrome.tabs.sendMessage(t.id, { type: "cb:tabState" }, function (res) {
+    /* Same reason as the report: the page, not whichever frame replies first. */
+    chrome.tabs.sendMessage(t.id, { type: "cb:tabState" }, { frameId: 0 }, function (res) {
       if (chrome.runtime.lastError || !res) {
         renderMaster();
         renderChannel();

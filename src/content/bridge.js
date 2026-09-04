@@ -251,6 +251,13 @@
     var add = function (k, v) { out.push(k + ": " + v); };
 
     add("page", location.pathname + (location.search || ""));
+
+    /* Say plainly when this is not a video page. A report full of blanks
+     * looks like a broken extension when it only means the wrong tab. */
+    if (location.pathname !== "/watch") {
+      add("NOTE", "this is not a video page - open the video that is broken," +
+        " then click Copy report");
+    }
     add("player found", !!player);
     if (video) {
       add("picture size", video.videoWidth + " x " + video.videoHeight);
