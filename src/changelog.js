@@ -14,6 +14,14 @@
  */
 var CHANGELOG = [
   {
+    version: "1.10.0",
+    date: "30 Aug 2026",
+    changes: [
+      "Fixed videos dying a few seconds in with an error.",
+      "Only ad content is removed now, not the video's own details."
+    ]
+  },
+  {
     version: "1.9.4",
     date: "30 Aug 2026",
     changes: [

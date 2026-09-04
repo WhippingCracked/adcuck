@@ -258,7 +258,10 @@
         /(Something went wrong[^\n]*|An error occurred[^\n]*|Please try again later[^\n]*|This video is unavailable[^\n]*|Playback (?:error|ID)[^\n]*)/i
       );
       if (m) {
-        errText = m[1].trim();
+        /* Hard cap. innerText on a watch page runs the whole sidebar together
+         * with no line breaks, so "everything up to the next newline" swept
+         * up the entire related-video list. */
+        errText = m[1].trim().slice(0, 120);
         var code = t.match(/\b\d{7,12}\b/);
         if (code) errText += "  (code " + code[0] + ")";
       }

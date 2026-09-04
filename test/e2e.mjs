@@ -354,7 +354,14 @@ const pr = await page.evaluate(() => {
 check("L2 strips adPlacements from inline player response", pr.adPlacements === undefined);
 check("L2 strips playerAds", pr.playerAds === undefined);
 check("L2 strips adSlots", pr.adSlots === undefined);
-check("L2 strips adBreakHeartbeatParams", pr.heartbeat === undefined);
+/* KEPT, not stripped, and this is the fix for the biggest fault this thing
+ * has had. adBreakHeartbeatParams, adParams and adServingDataEntry are not
+ * ad content - they are the playback session's own bookkeeping. Deleting
+ * them let the video start, play for two or three seconds, and then die with
+ * "Something went wrong", because the player's next call home no longer had
+ * what it needed. Only the three keys that hold actual ads come out now. */
+check("L2 keeps adBreakHeartbeatParams - it is session data, not an ad",
+      pr.heartbeat !== undefined, String(pr.heartbeat));
 check("L2 clears the ad-gated UNPLAYABLE status", pr.status === "OK", `status=${pr.status}`);
 check("L2 leaves streamingData intact", pr.streamingKept === true);
 
