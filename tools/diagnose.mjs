@@ -35,7 +35,7 @@ const URL_TO_TEST = given[0] || "https://www.youtube.com/watch?v=mehJEqGjFAQ";
 /* How long to let each attempt run. A pre-roll plus a slow start needs more
  * than a moment, and cutting it short would report a stall that was only
  * ever a wait. */
-const WATCH_MS = 22000;
+const WATCH_MS = 15000;
 
 const MODES = [
   { key: "normal", label: "1. Everything on", settings: { enabled: true, adFree: true } },
@@ -89,7 +89,10 @@ function inspect() {
     mediaError: video && video.error ? video.error.code + " " + (video.error.message || "") : "",
     errorText,
     /* Did the ad-free swap happen, and did the extension notice trouble? */
-    playerSource: (window.ytInitialPlayerResponse || {}).cbSource || "(youtube's own)",
+    /* Set by adfree.js only when it really served a substitute. Reading
+     * ytInitialPlayerResponse instead was useless: on a fresh page load that
+     * comes from the HTML, which no fetch ever touches. */
+    swapped: ds.cbSwapped === "yes",
     playability:
       ((window.ytInitialPlayerResponse || {}).playabilityStatus || {}).status || "?",
     reason: ((window.ytInitialPlayerResponse || {}).playabilityStatus || {}).reason || "",
@@ -187,6 +190,8 @@ for (const mode of MODES) {
   page.on("pageerror", (e) => logs.push("pageerror: " + String(e.message).slice(0, 200)));
 
   let r = null;
+  let clicked = null;
+  let clickedUrl = "";
   try {
     await page.goto(URL_TO_TEST, { waitUntil: "domcontentloaded", timeout: 45000 });
     if (!(await clearCookieWall(page))) {
@@ -202,6 +207,31 @@ for (const mode of MODES) {
     });
     await page.waitForTimeout(WATCH_MS);
     r = await page.evaluate(inspect);
+
+    /* Now watch a video the way people actually do: by clicking one.
+     *
+     * This matters more than it sounds. Typing an address loads the page
+     * fresh, and YouTube puts the video details straight into the HTML - so
+     * the ad-free swap, which only touches later requests, never runs at all.
+     * Clicking through inside YouTube is the ONLY path where it runs, which
+     * makes it the only path where it can go wrong. A report that skipped it
+     * was testing three copies of the same thing. */
+    try {
+      const went = await page.evaluate(async () => {
+        const link = [...document.querySelectorAll('a#thumbnail[href*="/watch"], a.ytd-compact-video-renderer[href*="/watch"]')]
+          .find((a) => a.href && !a.href.includes("list="));
+        if (!link) return null;
+        link.click();
+        return link.href;
+      });
+      if (went) {
+        await page.waitForTimeout(WATCH_MS);
+        clicked = await page.evaluate(inspect);
+        clickedUrl = went;
+      }
+    } catch (e) {
+      /* the related list was not there; the direct result still stands */
+    }
   } catch (e) {
     say("  the page failed to load: " + e.message);
   }
@@ -216,7 +246,7 @@ for (const mode of MODES) {
         ", readyState " + r.readyState + ")");
     if (r.mediaError) say("  media error:    " + r.mediaError);
     if (r.errorText) say("  on screen:      " + r.errorText);
-    say("  video came from: " + r.playerSource);
+    say("  ad-free copy used: " + (r.swapped ? "YES" : "no"));
     say("  playable:       " + r.playability + (r.reason ? " - " + r.reason : ""));
     say("  ads left in it: " + (r.adsLeftInResponse.join(", ") || "none"));
     say("  extension says: state=" + r.state.cbState + " adFree=" + r.state.cbAdFree +
@@ -224,6 +254,23 @@ for (const mode of MODES) {
     if (r.state.cbUnhid) say("  filters thrown out for hiding the player: " + r.state.cbUnhid);
     if (r.state.cbFeed) say("  feed: " + r.state.cbFeed);
     say("  player classes: " + r.playerClasses);
+  }
+
+  if (clicked) {
+    say("");
+    say("  THEN CLICKED THROUGH TO THE NEXT VIDEO");
+    say("  (this is the only way the ad-free swap ever runs)");
+    say("  " + clickedUrl);
+    say("  RESULT: " + verdict(clicked));
+    say("  picture size:   " + clicked.width + " x " + clicked.height);
+    say("  played to:      " + clicked.currentTime + "s");
+    say("  ad-free copy used: " + (clicked.swapped ? "YES" : "no"));
+    if (clicked.errorText) say("  on screen:      " + clicked.errorText);
+    if (clicked.mediaError) say("  media error:    " + clicked.mediaError);
+    results[mode.key + "_clicked"] = verdict(clicked);
+  } else {
+    say("");
+    say("  could not find a video to click through to");
   }
 
   if (logs.length) {
@@ -247,9 +294,12 @@ say("=".repeat(56));
 say("WHAT THIS MEANS");
 say("=".repeat(56));
 
-const n = results.normal;
-const a = results.noadfree;
-const p = results.paused;
+/* The clicked-through run is the one that matters, because it is the only
+ * one where the ad-free swap runs. Fall back to the direct one if there was
+ * no video to click. */
+const n = results.normal_clicked || results.normal;
+const a = results.noadfree_clicked || results.noadfree;
+const p = results.paused_clicked || results.paused;
 
 if (notRunning) {
   say("The extension never ran on that page.");

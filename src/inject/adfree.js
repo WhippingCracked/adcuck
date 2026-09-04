@@ -198,6 +198,17 @@
                 log("embedded copy still carried ads");
               } else {
                 log("served an ad-free copy of the video");
+                /* Leave a mark that this actually happened.
+                 *
+                 * There was no way to tell from outside whether the swap had
+                 * run. A diagnosis report guessed by looking at
+                 * ytInitialPlayerResponse - but on a fresh page load that
+                 * comes from the HTML, not from a fetch, so the swap does not
+                 * touch it and the report said "no swap" every single time,
+                 * including when it had swapped. */
+                try {
+                  document.documentElement.dataset.cbSwapped = "yes";
+                } catch (e) { /* no-op */ }
               }
               return new Response(raw, {
                 status: 200,
