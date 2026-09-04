@@ -1257,6 +1257,33 @@ check("Changelog lists the releases", opened.count === shownReleases, `${opened.
   check("Credits stay visible on the changelog view", opened.creditStillThere === true);
   check("Opening the changelog clears the update dot", opened.dotCleared === true);
 
+  /* --- the report the popup copies ------------------------------------
+   *
+   * The tool that drives its own browser could not reproduce the fault -
+   * three runs, everything fine. This is the way to capture what happened in
+   * the browser it happens in, so it has to actually contain the answer. */
+  const reportText = await page.evaluate(() => {
+    /* Same shape the bridge builds, read straight from the page so the test
+     * fails if any of these stop being available. */
+    const ds = document.documentElement.dataset;
+    return {
+      hasState: typeof ds.cbState === "string",
+      hasAdFree: typeof ds.cbAdFree === "string",
+      hasCss: typeof ds.cbCss === "string",
+      video: !!document.querySelector("video")
+    };
+  });
+  check("The report can see whether blocking is on", reportText.hasState === true);
+  check("...whether the ad-free request is on", reportText.hasAdFree === true);
+  check("...how many filters were applied", reportText.hasCss === true);
+  check("...and the video itself", reportText.video === true);
+
+  const btn = await popup.evaluate(() => {
+    const b = document.getElementById("copyReport");
+    return { exists: !!b, label: b ? b.textContent.trim() : "" };
+  });
+  check("The popup offers a one-click report", btn.exists === true, btn.label);
+
   await popup.click("#logBack");
   await popup.waitForTimeout(200);
   const closed = await popup.evaluate(() => ({

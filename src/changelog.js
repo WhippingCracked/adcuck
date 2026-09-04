@@ -14,6 +14,13 @@
  */
 var CHANGELOG = [
   {
+    version: "1.9.4",
+    date: "30 Aug 2026",
+    changes: [
+      "New Copy report button for when a video will not play."
+    ]
+  },
+  {
     version: "1.9.3",
     date: "30 Aug 2026",
     changes: [

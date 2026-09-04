@@ -229,8 +229,62 @@
     return pageBlocked;
   };
 
+  /* --- What is this page actually doing right now? ------------------------
+   *
+   * The report tool drives its own browser, signed out, on a fresh profile -
+   * and it could not make the fault happen. Some faults only ever show up in
+   * the browser they show up in. So the popup can ask the page directly, on
+   * the broken video, in the real Chrome, at the moment it is broken.
+   *
+   * Everything here is about the player and this extension. No account
+   * details, no history, no page text - just what the video is doing and what
+   * AdCuck did to it. */
+  function report() {
+    var player =
+      document.querySelector("#movie_player") ||
+      document.querySelector(".html5-video-player");
+    var video = document.querySelector("video");
+    var ds = document.documentElement.dataset;
+    var errBox = document.querySelector(".ytp-error, .ytp-error-content-wrap");
+
+    var out = [];
+    var add = function (k, v) { out.push(k + ": " + v); };
+
+    add("page", location.pathname + (location.search || ""));
+    add("player found", !!player);
+    if (video) {
+      add("picture size", video.videoWidth + " x " + video.videoHeight);
+      add("played to", Number(video.currentTime).toFixed(1) + "s");
+      add("paused", video.paused);
+      add("readyState", video.readyState);
+      add("media error", video.error ? video.error.code : "none");
+    } else {
+      add("video element", "not found");
+    }
+    add("error on screen", errBox ? (errBox.textContent || "").trim().slice(0, 160) : "none");
+    add("blocking", ds.cbState || "(unset)");
+    add("ad-free request", ds.cbAdFree || "(unset)");
+    add("ad-free copy used", ds.cbSwapped === "yes" ? "YES" : "no");
+    add("filters applied", ds.cbCss || "(not reported)");
+    if (ds.cbUnhid) add("filters thrown out for hiding the player", ds.cbUnhid);
+    if (ds.cbFeed) add("feed", ds.cbFeed);
+    add("player classes", player ? (player.className || "").slice(0, 160) : "-");
+
+    return out.join("\n");
+  }
+
   // --- Answer the popup. ---------------------------------------------------
   chrome.runtime.onMessage.addListener(function (msg, sender, respond) {
+    if (msg && msg.type === "cb:report") {
+      var text = "";
+      try {
+        text = report();
+      } catch (e) {
+        text = "could not read the page: " + e.message;
+      }
+      respond({ text: text });
+      return true;
+    }
     if (!msg || msg.type !== "cb:tabState") return;
     respond({
       host: location.hostname,

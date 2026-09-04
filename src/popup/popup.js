@@ -16,6 +16,8 @@
     allowChannel: $("allowChannel"),
     channelLabel: $("channelLabel"),
     whatsNew: $("whatsNew"),
+    copyReport: $("copyReport"),
+    reportRow: $("reportRow"),
     verText: $("verText"),
     footer: document.querySelector(".pf"),
     newDot: $("newDot"),
@@ -546,6 +548,53 @@
       renderCounts(ss.sessionBlocked, l.totalBlocked);
     });
   });
+
+  /* --- Copy report -------------------------------------------------------
+   *
+   * The tool that drives its own browser could not make the fault happen -
+   * signed out, fresh profile, and everything played fine three times over.
+   * Some faults only exist in the browser they exist in. This asks the page
+   * you are actually looking at, while it is actually broken, and puts the
+   * answer on the clipboard so it can be pasted straight into a message.
+   *
+   * It reads the player and this extension's own state. Nothing about the
+   * account, nothing about what is being watched beyond the address bar. */
+  if (els.copyReport) {
+    els.copyReport.addEventListener("click", function () {
+      var btn = els.copyReport;
+      var done = function (text, ok) {
+        btn.textContent = ok ? "Copied" : "Failed";
+        els.live.textContent = ok
+          ? "Report copied. Paste it into a message."
+          : "Could not read the page.";
+        setTimeout(function () { btn.textContent = "Copy report"; }, 2500);
+      };
+
+      chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
+        var t = tabs && tabs[0];
+        if (!t || !t.id) return done("", false);
+
+        chrome.tabs.sendMessage(t.id, { type: "cb:report" }, function (res) {
+          if (chrome.runtime.lastError || !res || !res.text) {
+            /* The content script is not in this tab - usually because the tab
+             * was open before AdCuck was installed or reloaded. Say what to do
+             * rather than just failing. */
+            navigator.clipboard.writeText(
+              "AdCuck could not read this tab.\nReload the YouTube page and try again."
+            ).then(function () { done("", true); }, function () { done("", false); });
+            return;
+          }
+          var header = "AdCuck report\n" +
+            "version: " + (chrome.runtime.getManifest().version) + "\n" +
+            "when: " + new Date().toISOString() + "\n\n";
+          navigator.clipboard.writeText(header + res.text).then(
+            function () { done("", true); },
+            function () { done("", false); }
+          );
+        });
+      });
+    });
+  }
 
   chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
     var t = tabs && tabs[0];
