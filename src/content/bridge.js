@@ -254,10 +254,22 @@
     var errText = "";
     if (player) {
       var t = (player.innerText || player.textContent || "").slice(0, 3000);
-      var m = t.match(
-        /(Something went wrong[^\n]*|An error occurred[^\n]*|Please try again later[^\n]*|This video is unavailable[^\n]*|Playback (?:error|ID)[^\n]*)/i
-      );
+      /* In order of how much they mean.
+       *
+       * "An error occurred while retrieving sharing information" sits in the
+       * page as a hidden template on every watch page, error or not - so
+       * matching whichever phrase came first reported that one while
+       * "Something went wrong" was the thing actually on screen. */
+      var PHRASES = [
+        /Something went wrong[^.]*\./i,
+        /This video is unavailable[^.]*\./i,
+        /Playback (?:error|ID)[^.]*\./i,
+        /An error occurred(?! while retrieving sharing)[^.]*\./i
+      ];
+      var m = null;
+      for (var pi = 0; pi < PHRASES.length && !m; pi++) m = t.match(PHRASES[pi]);
       if (m) {
+        m = [m[0], m[0]];
         /* Hard cap. innerText on a watch page runs the whole sidebar together
          * with no line breaks, so "everything up to the next newline" swept
          * up the entire related-video list. */

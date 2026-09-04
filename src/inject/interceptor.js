@@ -75,7 +75,6 @@
     "adHoverTextButtonRenderer",
     "adPodIndexViewModel",
     "playerLegacyDesktopWatchAdsRenderer",
-    "playerAdParams",
     "adsEngagementPanelContentRenderer",
     "clientForecastingAdRenderer",
     "skipAdViewModel",
@@ -303,11 +302,35 @@
 
   /* ------------------------------ pruning ------------------------------- */
 
+  /* Things only the real video carries. An object holding any of these is
+   * the player's own data, whatever else it happens to contain.
+   *
+   * This exists because a marker list is a list of guesses and one of them
+   * eventually names something real. "playerAdParams" got onto a live list -
+   * it is not an ad, it is a field on the player's own settings - and since a
+   * single marker key condemns the WHOLE object, the player's settings were
+   * deleted with it. The video started on data it already had, ran three
+   * seconds and died with "Something went wrong".
+   *
+   * No filter, from here or from the feed, gets to delete these. */
+  var NEVER_AN_AD = {
+    streamingData: 1,
+    playabilityStatus: 1,
+    playerConfig: 1,
+    videoDetails: 1,
+    microformat: 1,
+    captions: 1,
+    storyboards: 1
+  };
+
   function looksLikeAd(node) {
+    var marked = false;
     for (var k in node) {
-      if (hasOwn.call(node, k) && AD_MARKER[k]) return true;
+      if (!hasOwn.call(node, k)) continue;
+      if (NEVER_AN_AD[k]) return false;
+      if (AD_MARKER[k]) marked = true;
     }
-    return false;
+    return marked;
   }
 
   /* Feed items wrap their payload: a promoted video arrives as

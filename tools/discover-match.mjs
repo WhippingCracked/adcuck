@@ -78,7 +78,14 @@ export function collectKeys(node, known, out, samples, depth = 0) {
     return out;
   }
   for (const [k, v] of Object.entries(node)) {
-    if ((RENDERER.test(k) || k.endsWith("Params")) && suspicious(k) && !known.keys.has(k)) {
+    /* Renderers and view models only.
+     *
+     * "Params" used to count too, and that is how "playerAdParams" ended up
+     * on a live marker list. A marker condemns the whole object it sits in,
+     * so a params field on the player's own settings deleted the settings.
+     * Fields like that belong in playerKeys, which removes the one key and
+     * leaves the object alone - they are not something to discover. */
+    if (RENDERER.test(k) && suspicious(k) && !known.keys.has(k)) {
       out.set(k, (out.get(k) || 0) + 1);
       if (samples && !samples.has(k)) {
         const s = JSON.stringify(v);

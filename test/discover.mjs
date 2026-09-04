@@ -134,6 +134,22 @@ const live = knownFrom(F);
 const unknown = F.response.adMarkers.filter((k) => !live.keys.has(k));
 ok(unknown.length === 0, `every shipped marker counts as known (${unknown.join(", ")})`);
 
+/* A marker condemns the WHOLE object it appears in, so it must only ever name
+ * an ad wrapper. "playerAdParams" reached a live list this way - a field on
+ * the player's own settings - and took the settings with it. Videos started,
+ * ran three seconds, and died. */
+const notWrappers = F.response.adMarkers.filter(
+  (k) => !/(Renderer|ViewModel)$/.test(k) && k !== "adSlotMetadata"
+);
+ok(notWrappers.length === 0,
+   `every marker names an ad wrapper (${notWrappers.join(", ")})`);
+
+const paramsProposed = new Map();
+collectKeys({ playerConfig: { playerAdParams: "x" }, someAdRenderer: {} },
+            { keys: new Set() }, paramsProposed, new Map());
+ok(!paramsProposed.has("playerAdParams"), "a Params field is never proposed as a marker");
+ok(paramsProposed.has("someAdRenderer"), "...but a renderer still is");
+
 /* ---------- walking a response ---------- */
 
 const body = {
