@@ -445,6 +445,55 @@ check(
   JSON.stringify(fellBack)
 );
 
+/* Standing down has to actually stand down.
+ *
+ * The fallback used to set a flag and reload - but the flag was only ever read
+ * to prevent a SECOND reload, never to stop the swap. So the page came back,
+ * swapped again, failed again, and then declined to reload because it had
+ * "already retried". The viewer was left on "Something went wrong" with the
+ * sound still playing, and the extension believed it had recovered.
+ *
+ * Setting the flag must be enough to make the next request go through
+ * untouched, with no reload involved. */
+const afterFail = await page.evaluate(async (body) => {
+  const id = new URL(location.href).searchParams.get("v") || "dQw4w9WgXcQ";
+  sessionStorage.setItem("__cb_adfree_retry" + id, "1");
+  const r = await fetch("/youtubei/v1/player", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body
+  });
+  const j = await r.json();
+  sessionStorage.removeItem("__cb_adfree_retry" + id);
+  return { source: j.cbSource, video: j.videoDetails?.videoId };
+}, WEB_BODY("dQw4w9WgXcQ"));
+check(
+  "Once a video has failed, it stops being swapped at all",
+  afterFail.source === undefined,
+  `source=${afterFail.source}`
+);
+check("...and still returns the right video", afterFail.video === "dQw4w9WgXcQ");
+
+/* And the swap resumes for a different video - standing down is per video,
+ * not a switch that stays off for the rest of the session. */
+const stillSwapsOthers = await page.evaluate(async (body) => {
+  const id = new URL(location.href).searchParams.get("v") || "dQw4w9WgXcQ";
+  sessionStorage.setItem("__cb_adfree_retry" + "someOtherVideo", "1");
+  const r = await fetch("/youtubei/v1/player", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body
+  });
+  const j = await r.json();
+  sessionStorage.removeItem("__cb_adfree_retry" + "someOtherVideo");
+  return j.cbSource;
+}, WEB_BODY("dQw4w9WgXcQ"));
+check(
+  "...while other videos still get the ad-free copy",
+  stillSwapsOthers === "embedded",
+  String(stillSwapsOthers)
+);
+
 /* Everything that is not a player request must pass through untouched. */
 const untouchedFetch = await page.evaluate(async () => {
   const r = await fetch("/results?search_query=test");

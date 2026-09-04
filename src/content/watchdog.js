@@ -150,11 +150,33 @@
    * the ad-free path can stand down and reload with YouTube's own response. */
   function checkFailure(player, video) {
     if (failReported) return;
+
+    /* Sound but no picture.
+     *
+     * This is the failure that reported nothing. The substitute response can
+     * come back with audio the player is happy with and video it cannot show:
+     * no media error, no error class at first, just a black rectangle with the
+     * episode audibly playing behind it. videoWidth stays 0 while currentTime
+     * climbs, which is the one signal that is true in every version of it -
+     * whether YouTube eventually paints "Something went wrong" over the top
+     * or leaves it blank.
+     *
+     * Two seconds of audio with no frame is not a slow start; it is a video
+     * that is never going to appear. */
+    var soundOnly =
+      video &&
+      !video.paused &&
+      video.readyState >= 2 &&
+      video.currentTime > 2 &&
+      video.videoWidth === 0;
+
     var broken =
       (video && video.error) ||
+      soundOnly ||
       player.classList.contains("ytp-error") ||
-      !!player.querySelector(".ytp-error");
+      !!player.querySelector(".ytp-error, .ytp-error-content-wrap");
     if (!broken) return;
+    if (soundOnly) log("audio is playing but there is no picture");
     failReported = true;
     log("playback error detected");
     try {
@@ -167,8 +189,6 @@
 
     var video = player.querySelector("video");
     if (!video) return;
-
-    checkFailure(player, video);
 
     sample(video, player);
 
@@ -288,6 +308,14 @@
     clickFirst(P.closeButtons);
 
     nudge(player);
+
+    /* Outside watchStart on purpose. watchStart stops as soon as the video is
+     * reported as started - which is precisely when "sound but no picture"
+     * shows up, two seconds into playback. Checking for failure only up to the
+     * moment playback begins meant never checking for this one at all. */
+    var v = player && player.querySelector("video");
+    if (player && v) checkFailure(player, v);
+
     watchStart(player);
 
     if (!adShowing(player)) {

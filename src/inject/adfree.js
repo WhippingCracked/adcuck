@@ -46,8 +46,37 @@
   var nativeParse = JSON.parse; // captured before interceptor.js patches it
   var disabled = false;
 
+  function videoId() {
+    try {
+      return new URL(location.href).searchParams.get("v") || "";
+    } catch (e) {
+      return "";
+    }
+  }
+
+  /* Videos this substitute has already failed on, for the life of the tab. */
+  function knownBad(id) {
+    if (!id) return false;
+    try {
+      return !!sessionStorage.getItem(RETRY_KEY + id);
+    } catch (e) {
+      return false;
+    }
+  }
+
   function on() {
     if (disabled) return false;
+    /* THE FALLBACK USED TO DO NOTHING.
+     *
+     * On a playback failure it set a flag and reloaded - but the flag was only
+     * ever read to stop a second reload, never to stop the swap. So the page
+     * came back, swapped the request again, failed again, and then declined to
+     * reload because it had "already retried". The result was a video stuck on
+     * "Something went wrong" with the sound still going, and an extension that
+     * believed it had recovered.
+     *
+     * Checking it here is what makes standing down actually stand down. */
+    if (knownBad(videoId())) return false;
     try {
       var ds = document.documentElement.dataset;
       return ds[STATE_ATTR] !== "off" && ds[ATTR] !== "off";
@@ -190,24 +219,32 @@
    * viewer ends up with a working video instead of a broken one. Guarded per
    * video id so it can never loop. */
   document.addEventListener(EVT_FAIL, function () {
-    if (disabled) return;
+    var id = videoId();
+
+    /* If we were not swapping for this video, the failure is not ours to fix.
+     * Reloading would only take the viewer round the same loop again. */
+    var wasOurs = !knownBad(id) && !disabled;
+
     disabled = true;
     window.fetch = nativeFetch;
-    log("playback failed on the ad-free copy; falling back");
 
-    var id = "";
     try {
-      id = new URL(location.href).searchParams.get("v") || "";
+      if (id) sessionStorage.setItem(RETRY_KEY + id, "1");
     } catch (e) {
-      /* no-op */
+      /* storage unavailable - the in-memory `disabled` flag still holds for
+       * this page, it just will not survive the reload. */
     }
+
+    if (!wasOurs) {
+      log("playback failed with the ad-free copy already off; leaving it alone");
+      return;
+    }
+
+    log("playback failed on the ad-free copy; falling back to YouTube's own");
     try {
-      var key = RETRY_KEY + id;
-      if (sessionStorage.getItem(key)) return; // already retried this video
-      sessionStorage.setItem(key, "1");
       location.reload();
     } catch (e) {
-      /* storage unavailable; leave the page alone */
+      /* no-op */
     }
   });
 })();

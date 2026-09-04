@@ -14,6 +14,13 @@
  */
 var CHANGELOG = [
   {
+    version: "1.9.3",
+    date: "30 Aug 2026",
+    changes: [
+      "Fixed videos stuck on an error screen with sound playing."
+    ]
+  },
+  {
     version: "1.9.2",
     date: "30 Aug 2026",
     changes: [
