@@ -250,6 +250,20 @@
     var out = [];
     var add = function (k, v) { out.push(k + ": " + v); };
 
+    /* Say straight away whether this report caught anything.
+     *
+     * The first two reports were taken on videos that were working, which is
+     * easy to do when the fault is intermittent and nothing on screen says
+     * which kind of report you have just made. Now the top line does. */
+    var looks = "NOT A VIDEO PAGE";
+    if (video) {
+      if (errBox && (errBox.textContent || "").trim()) looks = "BROKEN - error on screen";
+      else if (video.error) looks = "BROKEN - the video errored";
+      else if (video.currentTime > 2 && video.videoWidth === 0) looks = "BROKEN - sound but no picture";
+      else if (video.videoWidth > 0 && video.currentTime > 1) looks = "FINE - this one is playing properly";
+      else if (video.currentTime <= 1) looks = "NOT STARTED YET - wait a few seconds and try again";
+    }
+    add("looks", looks);
     add("page", location.pathname + (location.search || ""));
 
     /* Say plainly when this is not a video page. A report full of blanks
