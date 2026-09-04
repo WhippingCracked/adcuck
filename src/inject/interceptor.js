@@ -29,7 +29,10 @@
   var PLAYER_KEYS = [
     "adPlacements",
     "adSlots",
-    "playerAds"
+    "playerAds",
+    "adBreakHeartbeatParams",
+    "adParams",
+    "adServingDataEntry"
   ];
 
   // Keys whose presence marks an object as an ad unit anywhere in a response.
