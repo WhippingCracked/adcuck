@@ -245,7 +245,24 @@
       document.querySelector(".html5-video-player");
     var video = document.querySelector("video");
     var ds = document.documentElement.dataset;
-    var errBox = document.querySelector(".ytp-error, .ytp-error-content-wrap");
+    /* Find the error by its words, not by its box.
+     *
+     * Looking for .ytp-error reported "none" while "Something went wrong"
+     * was plainly on screen - YouTube had moved it. The wording changes far
+     * less often than the markup, and the numeric code beside it is the one
+     * thing worth having, so read the player's own text and match that. */
+    var errText = "";
+    if (player) {
+      var t = (player.innerText || player.textContent || "").slice(0, 3000);
+      var m = t.match(
+        /(Something went wrong[^\n]*|An error occurred[^\n]*|Please try again later[^\n]*|This video is unavailable[^\n]*|Playback (?:error|ID)[^\n]*)/i
+      );
+      if (m) {
+        errText = m[1].trim();
+        var code = t.match(/\b\d{7,12}\b/);
+        if (code) errText += "  (code " + code[0] + ")";
+      }
+    }
 
     var out = [];
     var add = function (k, v) { out.push(k + ": " + v); };
@@ -257,7 +274,7 @@
      * which kind of report you have just made. Now the top line does. */
     var looks = "NOT A VIDEO PAGE";
     if (video) {
-      if (errBox && (errBox.textContent || "").trim()) looks = "BROKEN - error on screen";
+      if (errText) looks = "BROKEN - error on screen";
       else if (video.error) looks = "BROKEN - the video errored";
       else if (video.currentTime > 2 && video.videoWidth === 0) looks = "BROKEN - sound but no picture";
       else if (video.videoWidth > 0 && video.currentTime > 1) looks = "FINE - this one is playing properly";
@@ -282,7 +299,7 @@
     } else {
       add("video element", "not found");
     }
-    add("error on screen", errBox ? (errBox.textContent || "").trim().slice(0, 160) : "none");
+    add("error on screen", errText || "none");
     add("blocking", ds.cbState || "(unset)");
     add("ad-free request", ds.cbAdFree || "(unset)");
     add("ad-free copy used", ds.cbSwapped === "yes" ? "YES" : "no");

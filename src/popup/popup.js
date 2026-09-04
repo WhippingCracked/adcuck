@@ -591,9 +591,21 @@
             ).then(function () { done("", true); }, function () { done("", false); });
             return;
           }
+          /* Which layers are switched on. The page only knows about two of
+           * them; the rest live in the popup's own state, and knowing which
+           * were on is the difference between a report and a guess. */
+          var sw = [
+            "block ad requests: " + (state.netRules ? "on" : "OFF"),
+            "strip ads from the video: " + (state.videoAds ? "on" : "OFF"),
+            "skip start delay: " + (state.clamp ? "on" : "OFF"),
+            "ask for videos without ads: " + (state.adFree ? "on" : "OFF"),
+            "skip sponsor bits: " + (state.sponsorBlock ? "on" : "OFF")
+          ].join("\n");
+
           var header = "AdCuck report\n" +
             "version: " + (chrome.runtime.getManifest().version) + "\n" +
-            "when: " + new Date().toISOString() + "\n\n";
+            "when: " + new Date().toISOString() + "\n\n" +
+            "switches:\n" + sw + "\n\n";
           navigator.clipboard.writeText(header + res.text).then(
             function () { done("", true); },
             function () { done("", false); }
