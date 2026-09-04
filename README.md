@@ -46,7 +46,7 @@ would let a frame of page script run before we know blocking is paused.
 returns the untouched original on error. A blocker that throws inside
 `JSON.parse` does not show ads — it shows a black page.
 
-## The four buttons
+## The buttons
 
 If you would rather not use a terminal, double-click these in order:
 
@@ -57,6 +57,7 @@ If you would rather not use a terminal, double-click these in order:
 | `npm run guard` | Checks the filter list is present, loads, and has not lost anything since your last save. `1`, `2` and `3` all run it first |
 | `3-send-it.bat` | Sends **just the filter files** to GitHub, which republishes the list. Anything else you have been editing is listed and left alone unless you say otherwise |
 | `4-make-zip.bat` | Packs just the extension files into `adcuck-<version>.zip` for the Chrome Web Store |
+| `5-whats-wrong.bat` | A video will not play? Opens it three times with a different layer switched off each time and writes `feed/diagnosis.txt` saying which layer is at fault |
 
 They install what they need on first run, so `1` and `2` will take a few
 minutes the first time and seconds afterwards. Everything below is the same
