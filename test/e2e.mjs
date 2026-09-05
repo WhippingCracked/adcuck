@@ -54,11 +54,20 @@ const PLAYER_RESPONSE = {
   playerAds: [{ playerLegacyDesktopWatchAdsRenderer: {} }],
   adSlots: [{ [AD_MARKER]: {} }],
   adBreakHeartbeatParams: "abc",
+  /* The three names a real page carried. Two are the player's own settings
+   * for ad-block detection and must survive; the third is the notice. */
+  playerConfig: {
+    adBlockConfig: { enabled: true },
+    adBlockInspectorConfig: { policy: "x" }
+  },
   streamingData: { formats: [{ itag: 18 }] },
   onResponseReceivedActions: [
     { openPopupAction: { popup: { someRenamedViewModel: {
         title: "Experiencing interruptions?",
         subtitle: "Find out why" } } } },
+    { bkaEnforcementMessageViewModel: {
+        title: "Ad blockers are not allowed on YouTube",
+        subtitle: "Turn it off" } },
     { appendContinuationItemsAction: { items: [{ videoRenderer: { videoId: "keepme" } }] } }
   ]
 };
@@ -351,6 +360,17 @@ page.on("pageerror", (e) => consoleErrors.push(String(e)));
 await page.goto("https://www.youtube.com/watch?v=dQw4w9WgXcQ", {
   waitUntil: "domcontentloaded"
 });
+
+/* Load it twice on purpose.
+ *
+ * The switches are read at document_start from a localStorage mirror, because
+ * chrome.storage is async and a frame of page script would otherwise run
+ * before we know the answer. On the very first visit that mirror is empty, so
+ * the first load always uses the defaults however storage was seeded. The
+ * second load has the mirror. Without this the feed checks passed or failed
+ * depending on timing. */
+await page.waitForTimeout(500);
+await page.reload({ waitUntil: "domcontentloaded" });
 await page.waitForTimeout(1200);
 
 /* --- L2: inline player response --------------------------------------- */
@@ -1323,6 +1343,31 @@ check("Changelog lists the releases", opened.count === shownReleases, `${opened.
     "The report records when YouTube refused the play",
     /playabilityStatus/.test(enforced),
     enforced || "(nothing recorded)"
+  );
+
+  /* The three names a real page carried, verbatim.
+   *
+   * bkaEnforcementMessageViewModel is the "ad blockers are not allowed"
+   * notice and has to go. adBlockConfig and adBlockInspectorConfig are the
+   * player's own settings for that feature, and removing those left the
+   * player throwing a few seconds into a perfectly healthy video. A name
+   * mentioning adblock is not automatically a message. */
+  const enforcementSorting = await page.evaluate(() => {
+    const r = window.ytInitialPlayerResponse || {};
+    return {
+      settingsKept:
+        !!(r.playerConfig && r.playerConfig.adBlockConfig) &&
+        !!(r.playerConfig && r.playerConfig.adBlockInspectorConfig),
+      noticeGone: !JSON.stringify(r).includes("bkaEnforcementMessageViewModel")
+    };
+  });
+  check(
+    "The player's ad-block settings are left alone",
+    enforcementSorting.settingsKept === true
+  );
+  check(
+    "...while the notice itself is still removed",
+    enforcementSorting.noticeGone === true
   );
 
   const btn = await popup.evaluate(() => {

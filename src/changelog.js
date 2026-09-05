@@ -14,6 +14,14 @@
  */
 var CHANGELOG = [
   {
+    version: "1.13.0",
+    date: "5 Sep 2026",
+    changes: [
+      "Fixed the error a few seconds into a video.",
+      "It was deleting a YouTube setting, not just the notice."
+    ]
+  },
+  {
     version: "1.12.0",
     date: "5 Sep 2026",
     changes: [

@@ -93,6 +93,19 @@
    * objects with no videoId, so a video *about* ad blockers is never pruned.
    */
   var ENFORCE_KEY = /enforcement|adblock|ad_?block|abcConfig/i;
+
+  /* ...but a name mentioning adblock is not automatically a message.
+   *
+   * A real page carried three of them: bkaEnforcementMessageViewModel, which
+   * is the notice, and adBlockConfig and adBlockInspectorConfig, which are
+   * the player's own settings for the thing. Deleting the settings left the
+   * player throwing "Something went wrong" a few seconds into a video that
+   * was otherwise perfectly healthy - full size, fully loaded, no media
+   * error. It was not failing to play; it was refusing to.
+   *
+   * Settings are not something to remove. Only the notice is. */
+  var NOT_A_MESSAGE = /(Config|Params|Data|Entry|Flags|Status|Settings|Token)$/;
+  var MESSAGE_KEY = /(Renderer|ViewModel|Message)$/;
   var ENFORCE_TEXT = new RegExp(
     [
       "experiencing interruptions",
@@ -271,7 +284,14 @@
   }
 
   function looksLikeEnforcement(key, value) {
-    if (typeof key === "string" && ENFORCE_KEY.test(key)) return true;
+    if (typeof key === "string" && ENFORCE_KEY.test(key)) {
+      /* Configuration, not copy. Leave it exactly where it is. */
+      if (NOT_A_MESSAGE.test(key)) return false;
+      /* Named like a piece of UI, so it is the notice itself. */
+      if (MESSAGE_KEY.test(key)) return true;
+      /* Anything else falls through to the text check below, which only
+       * accepts a small object that actually contains the wording. */
+    }
     if (!checkEnforcement) return false;
     if (!value || typeof value !== "object") return false;
     if (!RENDERER_KEY.test(key)) return false;
