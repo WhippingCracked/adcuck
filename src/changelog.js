@@ -14,6 +14,14 @@
  */
 var CHANGELOG = [
   {
+    version: "1.11.0",
+    date: "5 Sep 2026",
+    changes: [
+      "Stopped removing ads from lists, which was killing videos.",
+      "List ads are still hidden, just a safer way."
+    ]
+  },
+  {
     version: "1.10.3",
     date: "5 Sep 2026",
     changes: [

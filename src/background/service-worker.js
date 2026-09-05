@@ -21,7 +21,8 @@ const DEFAULTS = {
   sponsorHighlight: false,
   netRules: true,
   videoAds: true,
-  adFree: true
+  adFree: true,
+  feedAds: false
 };
 
 const ICONS = {

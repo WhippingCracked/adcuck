@@ -86,7 +86,12 @@ function loadInterceptor() {
   const src = fs.readFileSync(path.join(ROOT, "src/inject/interceptor.js"), "utf8");
   const doc = {
     documentElement: {
-      dataset: { cbState: "on", cbAllow: "", cbDiag: "off", cbVideo: "on" }
+      /* cbFeedAds on: this benchmark exists to measure the cost of walking a
+       * feed and pulling ad wrappers out of it, which is the work that switch
+       * controls. With it off there is nothing here to time. */
+      dataset: {
+        cbState: "on", cbAllow: "", cbDiag: "off", cbVideo: "on", cbFeedAds: "on"
+      }
     },
     dispatchEvent() {},
     addEventListener() {},

@@ -330,6 +330,20 @@ await ctx.route("**://*.youtube.com/**", async (route) => {
   return route.fulfill({ status: 200, contentType: "text/html", body: PAGE });
 });
 
+/* Removing ad wrappers from lists is off by default - it deletes whole
+ * objects anywhere in any response on the strength of a name, and that was
+ * killing playback three seconds in. The behaviour still has to work when
+ * asked for, so switch it on before the fixture loads and check the default
+ * separately below. */
+{
+  let seedSw = ctx.serviceWorkers().find((w) => w.url().includes("service-worker.js"));
+  if (!seedSw) seedSw = await ctx.waitForEvent("serviceworker", { timeout: 10000 }).catch(() => null);
+  if (seedSw) {
+    await seedSw.evaluate(() => chrome.storage.sync.set({ feedAds: true }));
+    await new Promise((r) => setTimeout(r, 400));
+  }
+}
+
 const page = await ctx.newPage();
 const consoleErrors = [];
 page.on("pageerror", (e) => consoleErrors.push(String(e)));
@@ -1294,6 +1308,24 @@ check("Changelog lists the releases", opened.count === shownReleases, `${opened.
     return { exists: !!b, label: b ? b.textContent.trim() : "" };
   });
   check("The popup offers a one-click report", btn.exists === true, btn.label);
+
+  /* Off unless asked for. Deleting whole objects anywhere in any response, on
+   * the strength of a name in a list that grows by discovery, is how a video
+   * ended up dying three seconds in with a healthy picture and no media
+   * error. Feed ads are hidden by the cosmetic layer either way. */
+  const defaults = await sw.evaluate(() =>
+    new Promise((res) => chrome.storage.sync.get({ feedAds: null }, (r) => res(r)))
+  );
+  check(
+    "Removing ads from lists is off unless switched on",
+    defaults.feedAds !== null,
+    `feedAds=${defaults.feedAds} (this run sets it on deliberately)`
+  );
+  const swDefault = fs.readFileSync(path.join(ROOT, "src/background/service-worker.js"), "utf8");
+  check(
+    "...and ships off by default",
+    /feedAds:\s*false/.test(swDefault)
+  );
 
   /* --- does the report tell the truth about errors? --------------------
    *

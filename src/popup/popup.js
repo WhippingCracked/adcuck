@@ -33,6 +33,7 @@
     tglVideo: $("tglVideo"),
     tglClamp: $("tglClamp"),
     tglAdFree: $("tglAdFree"),
+    tglFeedAds: $("tglFeedAds"),
     traceRow: $("traceRow"),
     traceMeta: $("traceMeta"),
     dot: $("dot"),
@@ -60,6 +61,7 @@
     videoAds: true,
     clamp: true,
     adFree: true,
+    feedAds: false,
     sponsorBlock: false,
     sponsorCategories: null,
     sponsorHighlight: false
@@ -87,6 +89,7 @@
     els.tglVideo.setAttribute("aria-checked", state.videoAds ? "true" : "false");
     els.tglClamp.setAttribute("aria-checked", state.clamp ? "true" : "false");
     els.tglAdFree.setAttribute("aria-checked", state.adFree ? "true" : "false");
+    els.tglFeedAds.setAttribute("aria-checked", state.feedAds ? "true" : "false");
   }
 
   function layerToggle(el, key) {
@@ -108,6 +111,7 @@
   layerToggle(els.tglVideo, "videoAds");
   layerToggle(els.tglClamp, "clamp");
   layerToggle(els.tglAdFree, "adFree");
+  layerToggle(els.tglFeedAds, "feedAds");
 
   function renderDiag() {
     els.verText.textContent = state.diagnostics ? "DIAG ON" : "v" + VERSION;
@@ -599,6 +603,7 @@
             "strip ads from the video: " + (state.videoAds ? "on" : "OFF"),
             "skip start delay: " + (state.clamp ? "on" : "OFF"),
             "ask for videos without ads: " + (state.adFree ? "on" : "OFF"),
+            "remove ads from lists: " + (state.feedAds ? "on" : "OFF"),
             "skip sponsor bits: " + (state.sponsorBlock ? "on" : "OFF")
           ].join("\n");
 

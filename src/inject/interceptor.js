@@ -355,6 +355,27 @@
     return false;
   }
 
+  /* Removing ad WRAPPERS from lists is a different job from removing the ad
+   * fields out of the video's own reply, and a far riskier one: it deletes
+   * whole objects, anywhere in any response, on the strength of a name in a
+   * list that grows by discovery. The video kept dying three seconds in with
+   * a healthy picture and no media error - the player itself throwing, not
+   * the video failing - which is what that looks like.
+   *
+   * Feed ads are hidden by the cosmetic layer anyway, so this half is off by
+   * default now. cbFeedAds turns it back on.
+   *
+   * Only the marker half is gated. Removing the "ad blockers are not allowed"
+   * payload is not a feed job and stays on regardless - that one has to work
+   * or the page holds itself hostage. */
+  function pruningFeeds() {
+    try {
+      return document.documentElement.dataset.cbFeedAds === "on";
+    } catch (e) {
+      return false;
+    }
+  }
+
   function prune(node, depth, budget) {
     if (depth > 24 || budget.n > MAX_NODES) return 0;
     if (!node || typeof node !== "object") return 0;
@@ -363,10 +384,12 @@
     var removed = 0;
     var i;
 
+    var feeds = pruningFeeds();
+
     if (Array.isArray(node)) {
       for (i = node.length - 1; i >= 0; i--) {
         var item = node[i];
-        if (item && typeof item === "object" && wrapsAd(item, 0)) {
+        if (feeds && item && typeof item === "object" && wrapsAd(item, 0)) {
           node.splice(i, 1);
           removed++;
         } else {
@@ -379,7 +402,7 @@
     for (var key in node) {
       if (!hasOwn.call(node, key)) continue;
 
-      if (AD_MARKER[key]) {
+      if (feeds && AD_MARKER[key]) {
         delete node[key];
         removed++;
         continue;

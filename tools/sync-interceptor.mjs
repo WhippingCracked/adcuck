@@ -82,10 +82,14 @@ export function sync() {
       const after = spanOf(fs.readFileSync(INTERCEPTOR, "utf8"), name);
       if (!after) throw new Error(`${name} went missing`);
     }
-    fs.rmSync(backup);
+    /* Tidying up the backup is not part of the job. A folder that will not
+     * let it be deleted made a perfectly good write roll itself back, which
+     * left the two copies of the list disagreeing - the exact thing this
+     * whole file exists to prevent. */
+    try { fs.rmSync(backup); } catch (e) { /* left behind, harmless */ }
   } catch (err) {
     fs.copyFileSync(backup, INTERCEPTOR);
-    fs.rmSync(backup);
+    try { fs.rmSync(backup); } catch (e) { /* left behind, harmless */ }
     throw err;
   }
   return { changed };
