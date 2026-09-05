@@ -23,7 +23,8 @@ var CHANGELOG = [
     date: "5 Sep 2026",
     changes: [
       "What's new now scrolls and shows every release.",
-      "Tidied the list down to the changes worth reading."
+      "Tidied the list down to the changes worth reading.",
+      "The scrollbar matches the rest of the panel."
     ]
   },
   {

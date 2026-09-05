@@ -20,6 +20,8 @@
   --warn: #8A5A12;
   --knob: #FFFFFF;
   --shadow: 0 1px 2px rgba(20, 24, 27, .06);
+  --scroll: #D2D8DC;
+  --scroll-hover: #B4BCC2;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -35,6 +37,8 @@
     --warn: #D9A860;
     --knob: #0E1113;
     --shadow: none;
+    --scroll: #2F363B;
+    --scroll-hover: #414B52;
   }
 }
 
@@ -50,6 +54,8 @@
   --warn: #D9A860;
   --knob: #0E1113;
   --shadow: none;
+  --scroll: #2F363B;
+  --scroll-hover: #414B52;
 }
 
 * { box-sizing: border-box; }
@@ -274,6 +280,40 @@ body.paused .bars { display: inline; }
   max-height: 360px;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+/* The scrollbar, in the popup's own colours.
+ *
+ * Chrome's default is a wide grey bar with a boxed-in track, which reads as a
+ * piece of the browser dropped into the middle of the panel - especially in
+ * dark mode, where it stays pale. Both properties are set: scrollbar-color is
+ * the standard one, ::-webkit-scrollbar is what Chrome actually honours today.
+ *
+ * The thumb carries a border in the panel colour rather than being thinner,
+ * so it keeps a full-size hit area while looking like a slim pill. */
+#logBody {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll) transparent;
+}
+#logBody::-webkit-scrollbar {
+  width: 10px;
+}
+#logBody::-webkit-scrollbar-track {
+  background: transparent;
+}
+#logBody::-webkit-scrollbar-thumb {
+  background: var(--scroll);
+  border: 3px solid var(--bg);
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+#logBody::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-hover);
+  background-clip: padding-box;
+}
+/* No arrow buttons at the ends - nothing else in the popup has them. */
+#logBody::-webkit-scrollbar-button {
+  display: none;
 }
 
 .entry { padding: 11px 16px; border-top: 1px solid var(--line); }

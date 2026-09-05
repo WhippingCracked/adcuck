@@ -1343,6 +1343,15 @@ check("Changelog lists every release", opened.count === CHANGELOG.length,
   check("Entry text comes from the changelog", opened.firstLine === CHANGELOG[0].changes[0], opened.firstLine);
   check("Credits stay visible on the changelog view", opened.creditStillThere === true);
 
+/* ...but the main view's own rows do not. "Video not working? Copy report"
+ * was sitting outside #main, so it stayed on screen under the changelog and
+ * clipped the last entry. */
+const strays = await popup.evaluate(() => {
+  const r = document.getElementById("reportRow");
+  return { visible: !!(r && r.offsetParent !== null) };
+});
+check("Main-view rows are hidden behind the changelog", strays.visible === false);
+
 /* Scrolls rather than growing without limit. A popup that is taller than the
  * screen puts its own footer out of reach. */
 const scrolls = await popup.evaluate(() => {
@@ -1357,6 +1366,38 @@ const scrolls = await popup.evaluate(() => {
 check("The changelog scrolls instead of running off the popup",
       scrolls.overflow === "auto" || scrolls.overflow === "scroll", scrolls.overflow);
 check("...and stays a sensible height", scrolls.capped === true);
+
+/* The scrollbar is part of the panel, not a piece of the browser dropped into
+ * it. Chrome's default stays pale in dark mode, which is exactly where it
+ * shows most. */
+const bar = await popup.evaluate(async () => {
+  const read = () =>
+    getComputedStyle(document.getElementById("logBody"))
+      .getPropertyValue("--scroll").trim();
+
+  document.documentElement.setAttribute("data-theme", "light");
+  const light = read();
+  document.documentElement.setAttribute("data-theme", "dark");
+  const dark = read();
+  document.documentElement.removeAttribute("data-theme");
+
+  const sheet = [...document.styleSheets]
+    .flatMap((s) => { try { return [...s.cssRules]; } catch (e) { return []; } })
+    .map((r) => r.cssText)
+    .join(" ");
+
+  return {
+    light,
+    dark,
+    themed: /scrollbar-color:\s*var\(--scroll\)/.test(sheet),
+    noArrows: /scrollbar-button[^}]*display:\s*none/.test(sheet)
+  };
+});
+check("The scrollbar has a colour of its own in each theme",
+      !!bar.light && !!bar.dark && bar.light !== bar.dark,
+      `light ${bar.light || "(none)"} / dark ${bar.dark || "(none)"}`);
+check("...set through the theme, not hard-coded", bar.themed === true);
+check("...with no stray arrow buttons", bar.noArrows === true);
   check("Opening the changelog clears the update dot", opened.dotCleared === true);
 
   /* --- the report the popup copies ------------------------------------
