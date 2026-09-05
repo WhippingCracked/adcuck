@@ -1312,6 +1312,19 @@ check("Changelog lists the releases", opened.count === shownReleases, `${opened.
   check("...how many filters were applied", reportText.hasCss === true);
   check("...and the video itself", reportText.video === true);
 
+  /* The fixture's player response is ad-gated - "Ad blockers are not allowed
+   * on YouTube" - and L2 overrules it. Whether that happened is exactly what
+   * separates "we changed the response and YouTube noticed" from "YouTube
+   * refused the play and we said otherwise", and the report has to show it. */
+  const enforced = await page.evaluate(
+    () => document.documentElement.dataset.cbEnforced || ""
+  );
+  check(
+    "The report records when YouTube refused the play",
+    /playabilityStatus/.test(enforced),
+    enforced || "(nothing recorded)"
+  );
+
   const btn = await popup.evaluate(() => {
     const b = document.getElementById("copyReport");
     return { exists: !!b, label: b ? b.textContent.trim() : "" };

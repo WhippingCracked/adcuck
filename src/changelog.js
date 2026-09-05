@@ -18,7 +18,7 @@ var CHANGELOG = [
     date: "5 Sep 2026",
     changes: [
       "Videos are now told there are no ads, not left guessing.",
-      "This should fix both the error and the long wait."
+      "The report says when YouTube has blocked a video."
     ]
   },
   {

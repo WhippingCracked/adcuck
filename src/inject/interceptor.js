@@ -286,6 +286,24 @@
 
   function noteEnforcement(where, key) {
     log("enforcement payload removed", { at: where, key: key });
+
+    /* Leave it where the report can see it.
+     *
+     * Whether YouTube ad-gated this page, and whether we then told the player
+     * it was fine, is the one thing that separates "the response was modified
+     * and YouTube noticed" from "YouTube refused this play and we overruled
+     * it". Guessing between those has cost several rounds. */
+    try {
+      var d = document.documentElement.dataset;
+      var seen = d.cbEnforced ? d.cbEnforced.split("|") : [];
+      var entry = where + ":" + String(key).slice(0, 60);
+      if (seen.indexOf(entry) === -1 && seen.length < 6) {
+        seen.push(entry);
+        d.cbEnforced = seen.join("|");
+      }
+    } catch (e) {
+      /* the readout is a convenience, not a job */
+    }
     if (enforcementSeen) return;
     enforcementSeen = true;
     /* Deliberately does NOT arm the delay bypass. Spotting an enforcement

@@ -364,6 +364,8 @@
     add("filters applied", ds.cbCss || "(not reported)");
     if (ds.cbUnhid) add("filters thrown out for hiding the player", ds.cbUnhid);
     if (ds.cbFeed) add("feed", ds.cbFeed);
+    /* Did YouTube refuse this play, and did we overrule it? */
+    add("youtube blocked this play", ds.cbEnforced || "no");
     add("player classes", player ? (player.className || "").slice(0, 160) : "-");
 
     return out.join("\n");
