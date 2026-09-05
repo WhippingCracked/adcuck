@@ -365,21 +365,25 @@ const pr = await page.evaluate(() => {
     streamingKept: !!(r.streamingData && r.streamingData.formats)
   };
 });
-check("L2 strips adPlacements from inline player response", pr.adPlacements === undefined);
-check("L2 strips playerAds", pr.playerAds === undefined);
-check("L2 strips adSlots", pr.adSlots === undefined);
-/* All six come out together, and that pairing matters.
- *
- * I briefly kept adBreakHeartbeatParams, adParams and adServingDataEntry on
- * the theory that they were session bookkeeping rather than ad content. They
- * are ad bookkeeping - and leaving them behind while removing the placements
- * tells the player an ad break is coming and then never delivers it, which is
- * the original twelve-second wait this whole extension was built to remove.
- * The videos dying three seconds in turned out to be something else entirely:
- * playerAdParams on the MARKER list, which deleted the player's own settings.
- *
- * Remove all six or none. */
-check("L2 strips adBreakHeartbeatParams", pr.heartbeat === undefined);
+/* Emptied, not deleted. A missing field is a response that does not look
+ * like one YouTube sent, and the player threw three seconds in - full-size
+ * picture, readyState 4, no media error. An empty list is the honest answer:
+ * there are no ads, so there is nothing to wait for and nothing missing. */
+check("L2 empties adPlacements rather than deleting it",
+      Array.isArray(pr.adPlacements) && pr.adPlacements.length === 0,
+      JSON.stringify(pr.adPlacements));
+check("L2 empties playerAds",
+      Array.isArray(pr.playerAds) && pr.playerAds.length === 0,
+      JSON.stringify(pr.playerAds));
+check("L2 empties adSlots",
+      Array.isArray(pr.adSlots) && pr.adSlots.length === 0,
+      JSON.stringify(pr.adSlots));
+/* Left alone. Emptying the ad lists is what says "no ads"; these three carry
+ * the playback session's own parameters, and taking them out is what left the
+ * player throwing. The wait they were blamed for came from DELETING the ad
+ * lists, not from keeping these. */
+check("L2 leaves adBreakHeartbeatParams alone", pr.heartbeat !== undefined,
+      String(pr.heartbeat));
 check("L2 clears the ad-gated UNPLAYABLE status", pr.status === "OK", `status=${pr.status}`);
 check("L2 leaves streamingData intact", pr.streamingKept === true);
 
@@ -417,7 +421,9 @@ const fetched = await page.evaluate(async () => {
   const j = await r.json();
   return { ads: j.adPlacements, video: j.videoDetails && j.videoDetails.videoId };
 });
-check("L2 strips ads from fetch/Response.json", fetched.ads === undefined);
+check("L2 empties ads on the fetch path too",
+      Array.isArray(fetched.ads) && fetched.ads.length === 0,
+      JSON.stringify(fetched.ads));
 check("L2 leaves videoDetails intact", fetched.video === "dQw4w9WgXcQ");
 
 /* --- L2: unrelated JSON is untouched ----------------------------------- */
@@ -899,18 +905,21 @@ if (sw) {
   await page.waitForTimeout(300);
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForTimeout(900);
-  const l2off = await page.evaluate(
-    () => !!(window.ytInitialPlayerResponse || {}).adPlacements
-  );
+  /* With the layer off the ads are still there, in full. */
+  const l2off = await page.evaluate(() => {
+    const a = (window.ytInitialPlayerResponse || {}).adPlacements;
+    return Array.isArray(a) && a.length > 0;
+  });
   check("Turning off the video layer really disables it", l2off === true);
 
   await sw.evaluate(() => chrome.storage.sync.set({ videoAds: true }));
   await page.waitForTimeout(300);
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForTimeout(900);
-  const l2on = await page.evaluate(
-    () => !(window.ytInitialPlayerResponse || {}).adPlacements
-  );
+  const l2on = await page.evaluate(() => {
+    const a = (window.ytInitialPlayerResponse || {}).adPlacements;
+    return Array.isArray(a) && a.length === 0;
+  });
   check("...and turning it back on restores it", l2on === true);
 
   await sw.evaluate(() => chrome.storage.sync.set({ adFree: false }));

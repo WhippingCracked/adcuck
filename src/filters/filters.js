@@ -7,11 +7,11 @@
  * Isolated-world global: not visible to youtube.com's own scripts.
  */
 var CB_FILTERS = {
-  version: "2026.09.04",
+  version: "2026.09.05",
 
   /* When this list was last edited. A published feed built before
    * this is stale, and is ignored rather than applied. */
-  editedAt: "2026-09-04T23:58:07.092Z",
+  editedAt: "2026-09-05T00:38:48.620Z",
 
   /* Hidden with CSS. Cheap, reversible, no layout thrash. */
   hide: [
@@ -155,10 +155,7 @@ var CB_FILTERS = {
     playerKeys: [
       "adPlacements",
       "adSlots",
-      "playerAds",
-      "adBreakHeartbeatParams",
-      "adParams",
-      "adServingDataEntry"
+      "playerAds"
     ],
     adMarkers: [
     "adSlotRenderer",

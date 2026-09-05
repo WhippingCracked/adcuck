@@ -29,10 +29,7 @@
   var PLAYER_KEYS = [
     "adPlacements",
     "adSlots",
-    "playerAds",
-    "adBreakHeartbeatParams",
-    "adParams",
-    "adServingDataEntry"
+    "playerAds"
   ];
 
   // Keys whose presence marks an object as an ad unit anywhere in a response.
@@ -442,9 +439,30 @@
       if (isAllowed(details.channelId)) return obj;
     }
 
+    /* Empty them, do not delete them.
+     *
+     * Deleting says "this field does not exist". An empty list says "there
+     * are no ads". They are not the same thing to the player: a missing field
+     * is a response that does not look like one YouTube sent, and the player
+     * gave up on it three seconds in with a full-size picture, readyState 4
+     * and no media error - it threw, rather than failing to play.
+     *
+     * An empty list is also the honest answer to the original problem. The
+     * long wait came from removing the ad the player had been promised; if it
+     * is told up front there are none, there is nothing to wait for.
+     *
+     * Anything that is not a list still goes, since there is no empty version
+     * of it to leave behind. */
     for (i = 0; i < PLAYER_KEYS.length; i++) {
-      if (hasOwn.call(obj, PLAYER_KEYS[i])) {
-        delete obj[PLAYER_KEYS[i]];
+      var pk = PLAYER_KEYS[i];
+      if (!hasOwn.call(obj, pk)) continue;
+      if (Array.isArray(obj[pk])) {
+        if (obj[pk].length) {
+          obj[pk] = [];
+          removed++;
+        }
+      } else {
+        delete obj[pk];
         removed++;
       }
     }
