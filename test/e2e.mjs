@@ -1295,6 +1295,69 @@ check("Changelog lists the releases", opened.count === shownReleases, `${opened.
   });
   check("The popup offers a one-click report", btn.exists === true, btn.label);
 
+  /* --- does the report tell the truth about errors? --------------------
+   *
+   * Four attempts at this were wrong, in both directions. A YouTube player
+   * carries the wording for every error it can show, hidden, on a perfectly
+   * healthy video - so text searching reported faults that were not
+   * happening. Then a narrower search missed a real one. Both wasted a round
+   * trip of "send me a report" each.
+   *
+   * So: a hidden error message and a visible one, on the same page, and the
+   * report must tell them apart. */
+  const askReport = () =>
+    popup.evaluate(() => new Promise((res) => {
+      chrome.tabs.query({ url: "*://*.youtube.com/*" }, (tabs) => {
+        if (!tabs || !tabs.length) return res("no youtube tab");
+        chrome.tabs.sendMessage(tabs[0].id, { type: "cb:report" }, { frameId: 0 },
+          (r) => res((r && r.text) || "no answer"));
+      });
+    }));
+
+  await page.evaluate(() => {
+    const p = document.getElementById("movie_player");
+    const hidden = document.createElement("div");
+    hidden.id = "cb-hidden-err";
+    hidden.textContent = "Something went wrong. Please try again later.";
+    hidden.style.display = "none";
+    p.appendChild(hidden);
+  });
+  const healthy = await askReport();
+  /* The claim is only that a hidden message is not called a fault. Whether
+   * the fixture video happens to be playing yet is a different question. */
+  check(
+    "A hidden error message is not reported as a fault",
+    !/BROKEN/.test(healthy) && !/Something went wrong/.test(healthy),
+    (healthy.split("\n")[0] || healthy).slice(0, 90)
+  );
+
+  await page.evaluate(() => {
+    const p = document.getElementById("movie_player");
+    const shown = document.createElement("div");
+    shown.id = "cb-shown-err";
+    shown.textContent = "Something went wrong. Please try again later.";
+    shown.style.cssText = "width:640px;height:360px;position:relative;z-index:9";
+    p.appendChild(shown);
+  });
+  const broken = await askReport();
+  check(
+    "A visible error message is reported",
+    /looks: BROKEN/.test(broken),
+    (broken.split("\n")[0] || broken).slice(0, 90)
+  );
+  check(
+    "...and quoted",
+    /Something went wrong/.test(broken),
+    (broken.match(/error on screen: .*/) || [""])[0].slice(0, 90)
+  );
+
+  await page.evaluate(() => {
+    ["cb-hidden-err", "cb-shown-err"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    });
+  });
+
   await popup.click("#logBack");
   await popup.waitForTimeout(200);
   const closed = await popup.evaluate(() => ({

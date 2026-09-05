@@ -14,10 +14,10 @@
  */
 var CHANGELOG = [
   {
-    version: "1.10.1",
+    version: "1.10.2",
     date: "5 Sep 2026",
     changes: [
-      "The report now shows what the player says, word for word."
+      "The report now only counts errors you can actually see."
     ]
   },
   {
