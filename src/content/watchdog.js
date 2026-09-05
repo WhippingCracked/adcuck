@@ -345,10 +345,30 @@
       return;
     }
 
-    /* No skip button: jump to the end of the ad clip. Guarded on a finite,
-     * sane duration so we can never seek the real video. */
+    /* No skip button: jump to the end of the ad clip.
+     *
+     * This one waits, and the other two do not, on purpose. Muting is
+     * instant because it is reversible - if the flag was wrong, sound comes
+     * back a moment later and nobody is hurt. Sending a video to its end is
+     * not reversible: it ends, and it stops.
+     *
+     * "ad-showing" is only a class, and YouTube flickers it. That did not
+     * matter while this polled twice a second, because a flicker was usually
+     * over before the next look. Reacting within five milliseconds turned the
+     * same flicker into a real video jumped to its end - a blip of playback
+     * and then a stop.
+     *
+     * A third of a second of the flag holding still is the difference between
+     * an advert and a flicker, and it is nothing next to an ad's own length.
+     *
+     * The length cap is 300s rather than 900s for the same reason: no advert
+     * runs five minutes, and every second above that is a real video the
+     * guard would let through. */
+    var STEADY_MS = 300;
+    if (Date.now() - lastAdSeenAt < STEADY_MS) return;
+
     var d = video.duration;
-    if (isFinite(d) && d > 0 && d < 900 && video.currentTime < d - 0.15) {
+    if (isFinite(d) && d > 0 && d < 300 && video.currentTime < d - 0.15) {
       try {
         video.currentTime = d;
         if (video.paused) video.play().catch(function () {});

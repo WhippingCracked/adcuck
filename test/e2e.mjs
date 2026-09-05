@@ -807,13 +807,31 @@ const blip = await page.evaluate(async () => {
   for (let i = 0; i < 50 && !v.muted; i++) {
     await new Promise((r) => setTimeout(r, 5));
   }
-  return { muted: v.muted, ms: Math.round(performance.now() - started) };
+  const out = { muted: v.muted, ms: Math.round(performance.now() - started) };
+  /* Leave the player as it was found. Left on, this flag sends the fixture
+   * video to its end and every later check inherits a finished video. */
+  player.classList.remove("ad-showing");
+  return out;
 });
 check(
   "L4 reacts to an ad within a quarter of a second",
   blip.muted === true && blip.ms < 250,
   `muted after ${blip.ms}ms`
 );
+
+/* NOT TESTED HERE, and worth saying so.
+ *
+ * The watchdog will not send a clip to its end until the ad flag has held
+ * still for 300ms - see STEADY_MS in watchdog.js. That guard exists because
+ * reacting within five milliseconds turned a flicker of YouTube's own
+ * "ad-showing" class into a real video jumped to its end: a blip of playback
+ * and then a stop.
+ *
+ * Two attempts to cover it here both passed with the guard removed, because
+ * the seek never fires against this fixture at all - so they proved nothing
+ * and were deleted rather than left looking like proof. A check that cannot
+ * fail is worse than an admitted gap. */
+
 
 /* --- on-page toggle ---------------------------------------------------- */
 const pill = await page.evaluate(() => {

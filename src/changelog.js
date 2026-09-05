@@ -19,6 +19,13 @@
  */
 var CHANGELOG = [
   {
+    version: "1.16.1",
+    date: "5 Sep 2026",
+    changes: [
+      "Fixed videos stopping shortly after they start."
+    ]
+  },
+  {
     version: "1.16.0",
     date: "5 Sep 2026",
     changes: [
