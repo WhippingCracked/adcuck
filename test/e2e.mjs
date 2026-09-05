@@ -1334,12 +1334,29 @@ if (extId) {
   });
   check("Clicking What's new opens the changelog", opened.logShown === true);
   check("...and hides the main view", opened.mainHidden === true);
-  /* The popup caps the list at 5; past that it would start scrolling. */
-const shownReleases = Math.min(CHANGELOG.length, 5);
-check("Changelog lists the releases", opened.count === shownReleases, `${opened.count} of ${CHANGELOG.length}`);
+  /* Every release, not the first five. It used to cut off silently, so the
+   * older ones did not exist as far as anyone could tell; the list scrolls
+   * now instead. */
+check("Changelog lists every release", opened.count === CHANGELOG.length,
+      `${opened.count} of ${CHANGELOG.length}`);
   check("Newest release is on top", opened.topVersion === CHANGELOG[0].version, opened.topVersion);
   check("Entry text comes from the changelog", opened.firstLine === CHANGELOG[0].changes[0], opened.firstLine);
   check("Credits stay visible on the changelog view", opened.creditStillThere === true);
+
+/* Scrolls rather than growing without limit. A popup that is taller than the
+ * screen puts its own footer out of reach. */
+const scrolls = await popup.evaluate(() => {
+  const b = document.getElementById("logBody");
+  const st = getComputedStyle(b);
+  return {
+    overflow: st.overflowY,
+    capped: b.clientHeight <= 380,
+    hasMore: b.scrollHeight > b.clientHeight
+  };
+});
+check("The changelog scrolls instead of running off the popup",
+      scrolls.overflow === "auto" || scrolls.overflow === "scroll", scrolls.overflow);
+check("...and stays a sensible height", scrolls.capped === true);
   check("Opening the changelog clears the update dot", opened.dotCleared === true);
 
   /* --- the report the popup copies ------------------------------------

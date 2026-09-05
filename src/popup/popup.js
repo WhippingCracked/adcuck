@@ -126,7 +126,10 @@
 
   /* ---------- changelog ---------- */
   function renderLog() {
-    var list = (globalThis.CHANGELOG || []).slice(0, 5);
+    /* All of them. It used to show five and silently stop, so the oldest
+     * releases simply did not exist as far as anyone could tell. The list
+     * scrolls instead - see #logBody in popup.css. */
+    var list = globalThis.CHANGELOG || [];
     els.logBody.textContent = "";
 
     list.forEach(function (rel) {

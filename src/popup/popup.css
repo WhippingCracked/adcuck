@@ -267,6 +267,15 @@ body.paused .bars { display: inline; }
 .backbtn:hover { color: var(--ink); background: var(--surface); }
 .backbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
+/* The changelog scrolls rather than being cut off at five entries.
+   360px keeps the popup a sensible height while showing three or four
+   releases at a time, which is enough to see there is more below. */
+#logBody {
+  max-height: 360px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .entry { padding: 11px 16px; border-top: 1px solid var(--line); }
 .entry .v {
   display: flex;
