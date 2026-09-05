@@ -256,7 +256,20 @@
      *
      * Text cannot answer it. Size and visibility can: an error screen is a
      * large box, drawn over the video, with words in it. Look for that. */
-    var playerBox = document.querySelector("ytd-player") || player;
+    /* The player the video is actually in.
+     *
+     * A watch page holds several <ytd-player> elements - the miniplayer and
+     * the inline preview each have one, empty and hidden. querySelector
+     * returned the first, which was one of those, so the report read an empty
+     * box and said "(nothing)" while the error filled the screen.
+     *
+     * Climb from the video instead: whichever player contains it is the one
+     * being watched. */
+    var playerBox =
+      (video && video.closest && video.closest("ytd-player")) ||
+      (player && player.closest && player.closest("ytd-player")) ||
+      player ||
+      document.querySelector("ytd-player");
 
     function seenText(el) {
       var st;
@@ -282,6 +295,17 @@
         if (!txt || !ERR.test(txt) || HARMLESS.test(txt)) continue;
         errText = txt.slice(0, 160);
       }
+      /* If it is not in the player, look wider before giving up. YouTube has
+       * moved this screen once already. */
+      if (!errText) {
+        var wide = document.querySelectorAll("#error-screen, .ytp-error, ytd-watch-flexy div");
+        for (var wi = 0; wi < wide.length && wi < 800 && !errText; wi++) {
+          var wt = seenText(wide[wi]);
+          if (!wt || !ERR.test(wt) || HARMLESS.test(wt)) continue;
+          errText = wt.slice(0, 160);
+        }
+      }
+
       /* Whatever is visibly written across the player, for context.
        *
        * innerText, not textContent: textContent includes every hidden string
@@ -326,6 +350,7 @@
     }
     add("error on screen", errText || "none");
     add("what the player area says", playerText || "(nothing)");
+    add("player boxes on the page", document.querySelectorAll("ytd-player").length);
     add("blocking", ds.cbState || "(unset)");
     add("ad-free request", ds.cbAdFree || "(unset)");
     add("ad-free copy used", ds.cbSwapped === "yes" ? "YES" : "no");

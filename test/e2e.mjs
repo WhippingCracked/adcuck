@@ -1358,6 +1358,34 @@ check("Changelog lists the releases", opened.count === shownReleases, `${opened.
     });
   });
 
+  /* A watch page has several <ytd-player> elements - the miniplayer and the
+   * inline preview each have one, empty and hidden. Picking "the first one"
+   * read an empty box and reported "(nothing)" with the error filling the
+   * screen. The right one is whichever contains the video. */
+  await page.evaluate(() => {
+    const decoy = document.createElement("ytd-player");
+    decoy.id = "cb-decoy-player";
+    document.body.insertBefore(decoy, document.body.firstChild);
+
+    const real = document.createElement("ytd-player");
+    real.id = "cb-real-player";
+    const mp = document.getElementById("movie_player");
+    mp.parentNode.insertBefore(real, mp);
+    real.appendChild(mp);
+
+    const err = document.createElement("div");
+    err.id = "cb-shown-err2";
+    err.textContent = "Something went wrong. Please try again later.";
+    err.style.cssText = "width:640px;height:360px;position:relative;z-index:9";
+    real.appendChild(err);
+  });
+  const decoyed = await askReport();
+  check(
+    "An empty decoy player does not fool the report",
+    /looks: BROKEN/.test(decoyed) && /Something went wrong/.test(decoyed),
+    (decoyed.match(/error on screen: .*/) || ["(not found)"])[0].slice(0, 90)
+  );
+
   await popup.click("#logBack");
   await popup.waitForTimeout(200);
   const closed = await popup.evaluate(() => ({

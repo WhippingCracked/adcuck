@@ -14,10 +14,11 @@
  */
 var CHANGELOG = [
   {
-    version: "1.10.2",
+    version: "1.10.3",
     date: "5 Sep 2026",
     changes: [
-      "The report now only counts errors you can actually see."
+      "The report now only counts errors you can actually see.",
+      "It also reads the right player when a page has several."
     ]
   },
   {
