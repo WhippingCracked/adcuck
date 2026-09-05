@@ -22,7 +22,8 @@ const DEFAULTS = {
   netRules: true,
   videoAds: true,
   adFree: true,
-  feedAds: false
+  feedAds: false,
+  stripNotice: false
 };
 
 const ICONS = {

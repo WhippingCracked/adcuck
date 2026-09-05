@@ -14,6 +14,14 @@
  */
 var CHANGELOG = [
   {
+    version: "1.14.0",
+    date: "5 Sep 2026",
+    changes: [
+      "Fixed the error a few seconds into a video.",
+      "YouTube's notice is now hidden, not cut out of its reply."
+    ]
+  },
+  {
     version: "1.13.0",
     date: "5 Sep 2026",
     changes: [

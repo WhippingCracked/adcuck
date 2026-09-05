@@ -283,7 +283,28 @@
     return n;
   }
 
+  /* Taking YouTube's "ad blockers are not allowed" notice out of the RESPONSE
+   * is off by default now, and this is why.
+   *
+   * With it on, the last report showed exactly one thing removed -
+   * bkaEnforcementMessageViewModel, the notice itself, nothing else - and the
+   * video still died four seconds in. With the whole layer off, the same
+   * video plays.
+   *
+   * So YouTube had already decided. Removing its notice does not remove the
+   * decision; it just replaces a message you could ignore with a video that
+   * stops. The notice is still hidden - by the cosmetic layer, in the page,
+   * where hiding something cannot make the player throw. */
+  function strippingNotice() {
+    try {
+      return document.documentElement.dataset.cbStripNotice === "on";
+    } catch (e) {
+      return false;
+    }
+  }
+
   function looksLikeEnforcement(key, value) {
+    if (!strippingNotice()) return false;
     if (typeof key === "string" && ENFORCE_KEY.test(key)) {
       /* Configuration, not copy. Leave it exactly where it is. */
       if (NOT_A_MESSAGE.test(key)) return false;

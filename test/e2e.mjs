@@ -348,7 +348,8 @@ await ctx.route("**://*.youtube.com/**", async (route) => {
   let seedSw = ctx.serviceWorkers().find((w) => w.url().includes("service-worker.js"));
   if (!seedSw) seedSw = await ctx.waitForEvent("serviceworker", { timeout: 10000 }).catch(() => null);
   if (seedSw) {
-    await seedSw.evaluate(() => chrome.storage.sync.set({ feedAds: true }));
+    await seedSw.evaluate(() =>
+      chrome.storage.sync.set({ feedAds: true, stripNotice: true }));
     await new Promise((r) => setTimeout(r, 400));
   }
 }
@@ -1392,6 +1393,18 @@ check("Changelog lists the releases", opened.count === shownReleases, `${opened.
   check(
     "...and ships off by default",
     /feedAds:\s*false/.test(swDefault)
+  );
+
+  /* Cutting the "ad blockers are not allowed" notice out of the response is
+   * off by default too. A live report showed the notice as the ONLY thing
+   * removed and the video still died four seconds in; with the layer off the
+   * same video played. YouTube had already decided - taking away its message
+   * only swaps a notice you can ignore for a video that stops. The notice is
+   * still hidden by the cosmetic layer, in the page, where hiding it cannot
+   * make the player throw. */
+  check(
+    "Cutting the adblock notice out of the reply ships off",
+    /stripNotice:\s*false/.test(swDefault)
   );
 
   /* --- does the report tell the truth about errors? --------------------

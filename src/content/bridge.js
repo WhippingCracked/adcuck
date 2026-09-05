@@ -19,6 +19,7 @@
   var MIRROR_VIDEO = "__cb_video";
   var MIRROR_ADFREE = "__cb_adfree";
   var MIRROR_FEEDADS = "__cb_feedads";
+  var MIRROR_NOTICE = "__cb_notice";
   var EVT_BLOCKED = "__cb_blocked";
   var EVT_CHANNEL = "__cb_channel";
 
@@ -30,6 +31,7 @@
     videoAds: true,
     adFree: true,
     feedAds: false,
+    stripNotice: false,
     sponsorBlock: false,
     sponsorCategories: null,
     sponsorHighlight: false
@@ -65,6 +67,7 @@
   root.dataset.cbVideo = readMirror(MIRROR_VIDEO, "on");
   root.dataset.cbAdFree = readMirror(MIRROR_ADFREE, "on");
   root.dataset.cbFeedAds = readMirror(MIRROR_FEEDADS, "off");
+  root.dataset.cbStripNotice = readMirror(MIRROR_NOTICE, "off");
 
   function apply(state) {
     var next = state.enabled === false ? "off" : "on";
@@ -95,6 +98,10 @@
     root.dataset.cbFeedAds = feedAds;
     writeMirror(MIRROR_FEEDADS, feedAds);
 
+    var notice = state.stripNotice === true ? "on" : "off";
+    root.dataset.cbStripNotice = notice;
+    writeMirror(MIRROR_NOTICE, notice);
+
     document.dispatchEvent(
       new CustomEvent("__cb_sponsors", {
         detail: {
@@ -118,7 +125,7 @@
     if (area !== "sync") return;
     if (!changes.enabled && !changes.allowlist && !changes.diagnostics &&
         !changes.clamp && !changes.videoAds && !changes.adFree &&
-        !changes.feedAds && !changes.sponsorBlock && !changes.sponsorCategories &&
+        !changes.feedAds && !changes.stripNotice && !changes.sponsorBlock && !changes.sponsorCategories &&
         !changes.sponsorHighlight) return;
     chrome.storage.sync.get(DEFAULTS, function (state) {
       if (chrome.runtime.lastError) return;
