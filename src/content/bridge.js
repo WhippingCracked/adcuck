@@ -251,9 +251,23 @@
      * was plainly on screen - YouTube had moved it. The wording changes far
      * less often than the markup, and the numeric code beside it is the one
      * thing worth having, so read the player's own text and match that. */
+    /* Look at the whole player component, not just the video box. YouTube
+     * puts its error screen in a sibling of #movie_player, so reading only
+     * the video box reported "none" while the error filled the screen. */
+    var playerBox = document.querySelector("ytd-player") || player;
+
     var errText = "";
-    if (player) {
-      var t = (player.innerText || player.textContent || "").slice(0, 3000);
+    var playerText = "";
+    if (playerBox) {
+      var t = (playerBox.innerText || playerBox.textContent || "").slice(0, 3000);
+      /* Whatever it says, verbatim. Three times now I have matched the wrong
+       * phrase and reported "no error" with an error plainly on screen, so
+       * stop relying on knowing the wording in advance and just show it. */
+      playerText = t.replace(/\s+/g, " ").trim().slice(0, 200);
+
+      /* That one sentence sits hidden on every watch page whether anything
+       * is wrong or not, so it must not count as trouble. */
+      var meaningful = t.replace(/An error occurred while retrieving sharing information\.?/gi, "");
       /* In order of how much they mean.
        *
        * "An error occurred while retrieving sharing information" sits in the
@@ -267,7 +281,13 @@
         /An error occurred(?! while retrieving sharing)[^.]*\./i
       ];
       var m = null;
-      for (var pi = 0; pi < PHRASES.length && !m; pi++) m = t.match(PHRASES[pi]);
+      for (var pi = 0; pi < PHRASES.length && !m; pi++) m = meaningful.match(PHRASES[pi]);
+      /* Last resort: something error-shaped is on screen even if it is not
+       * worded the way any of the above expects. Better a vague yes than a
+       * confident no. */
+      if (!m && /went wrong|error occurred|unavailable|try again later/i.test(meaningful)) {
+        m = ["(the player is showing an error - see the text below)"];
+      }
       if (m) {
         m = [m[0], m[0]];
         /* Hard cap. innerText on a watch page runs the whole sidebar together
@@ -315,6 +335,7 @@
       add("video element", "not found");
     }
     add("error on screen", errText || "none");
+    add("what the player area says", playerText || "(nothing)");
     add("blocking", ds.cbState || "(unset)");
     add("ad-free request", ds.cbAdFree || "(unset)");
     add("ad-free copy used", ds.cbSwapped === "yes" ? "YES" : "no");
