@@ -14,6 +14,14 @@
  */
 var CHANGELOG = [
   {
+    version: "1.15.0",
+    date: "5 Sep 2026",
+    changes: [
+      "Ads that slip through are cut off almost instantly now.",
+      "No more half-second blip at the start of a video."
+    ]
+  },
+  {
     version: "1.14.0",
     date: "5 Sep 2026",
     changes: [

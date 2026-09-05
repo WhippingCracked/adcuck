@@ -785,6 +785,36 @@ const watchdog = await page.evaluate(() => {
 });
 check("L4 mutes while the player reports an ad", watchdog.muted === true);
 
+/* How fast, not just whether.
+ *
+ * The watchdog polled every 500ms, so an ad got up to half a second on screen
+ * with its first word audible - the blip. Reacting to the player's own class
+ * change and the ad clip's own events cuts that to a frame or two. A quarter
+ * of a second is comfortably inside the old poll and still a real measurement
+ * rather than a coin flip. */
+const blip = await page.evaluate(async () => {
+  const player = document.getElementById("movie_player");
+  const v = document.getElementById("v");
+
+  /* Put it back to a clean, non-ad state first. */
+  player.classList.remove("ad-showing", "ad-interrupting");
+  v.muted = false;
+  await new Promise((r) => setTimeout(r, 600));
+
+  const started = performance.now();
+  player.classList.add("ad-showing");
+
+  for (let i = 0; i < 50 && !v.muted; i++) {
+    await new Promise((r) => setTimeout(r, 5));
+  }
+  return { muted: v.muted, ms: Math.round(performance.now() - started) };
+});
+check(
+  "L4 reacts to an ad within a quarter of a second",
+  blip.muted === true && blip.ms < 250,
+  `muted after ${blip.ms}ms`
+);
+
 /* --- on-page toggle ---------------------------------------------------- */
 const pill = await page.evaluate(() => {
   const host = document.getElementById("cb-toggle-host");

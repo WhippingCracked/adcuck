@@ -389,7 +389,72 @@
     }, 2000);
   }
 
+  /* ------------------------------------------------------------------ *
+   * React the instant an ad starts, not on the next tick
+   *
+   * Polling every 500ms means up to half a second of advert - long enough to
+   * see it and hear the first word of it. That is the blip.
+   *
+   * Two signals arrive far sooner. YouTube puts "ad-showing" on the player
+   * the moment it switches over, and the ad's own <video> fires events as it
+   * loads. Neither can be acted on any earlier than it happens, so this is
+   * about as tight as it gets: the ad is muted and sent to its end within a
+   * frame or two rather than within half a second.
+   *
+   * Throttled, because timeupdate fires several times a second and there is
+   * nothing to gain from running the same check twice in 20ms.
+   * ------------------------------------------------------------------ */
+  var lastFast = 0;
+  var fastArmed = false;
+
+  function fastTick() {
+    if (!enabled) return;
+    var now = Date.now();
+    if (now - lastFast < 50) return;
+    lastFast = now;
+    try {
+      tick();
+    } catch (e) {
+      /* never let a listener throw into YouTube's own handlers */
+    }
+  }
+
+  function armFastSignals() {
+    if (fastArmed) return;
+    fastArmed = true;
+
+    /* The ad clip's own events. Media events do not bubble, hence capture. */
+    ["playing", "loadedmetadata", "durationchange", "timeupdate", "play"]
+      .forEach(function (e) {
+        document.addEventListener(e, fastTick, true);
+      });
+
+    /* "ad-showing" lands on the player before the first frame does.
+     *
+     * YouTube rewrites classes constantly, so only a change on the player
+     * itself is worth waking for - otherwise this runs on every hover. */
+    try {
+      new MutationObserver(function (records) {
+        for (var i = 0; i < records.length; i++) {
+          var t = records[i].target;
+          if (!t || !t.classList) continue;
+          if (t.id === "movie_player" || t.classList.contains("html5-video-player")) {
+            fastTick();
+            return;
+          }
+        }
+      }).observe(document.documentElement, {
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["class"]
+      });
+    } catch (e) {
+      /* the timer still covers it */
+    }
+  }
+
   function start() {
+    armFastSignals();
     if (hasPlayer()) goActive();
     else goIdle();
   }
