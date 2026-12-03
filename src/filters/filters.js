@@ -7,11 +7,11 @@
  * Isolated-world global: not visible to youtube.com's own scripts.
  */
 var CB_FILTERS = {
-  version: "2026.09.05",
+  version: "2026.09.08",
 
   /* When this list was last edited. A published feed built before
    * this is stale, and is ignored rather than applied. */
-  editedAt: "2026-09-05T00:38:48.620Z",
+  editedAt: "2026-09-08T01:53:07.404Z",
 
   /* Hidden with CSS. Cheap, reversible, no layout thrash. */
   hide: [
@@ -133,7 +133,32 @@ var CB_FILTERS = {
     ".yt-mealbar-promo-renderer",
     ".ytp-ad-skip-button",
     ".ytp-ad-avatar-lockup-card__description--hidden--in--small--player",
-    ".ytp-ad-pod-index--autohide"
+    ".ytp-ad-pod-index--autohide",
+    "feed-ad-metadata-view-model",
+    "ad-button-hover-overlay-view-model",
+    "ad-button-group-view-model",
+    ".ytd-ad-slot-renderer",
+    ".ytd-in-feed-ad-layout-renderer",
+    ".ytwFeedAdMetadataViewModelHostIsClickableAdComponent",
+    ".ytwFeedAdMetadataViewModelHostMetadata",
+    ".ytwFeedAdMetadataViewModelHostMetadataNoBottomMargin",
+    ".ytwFeedAdMetadataViewModelHostTextsStyleStandardHeadline",
+    ".ytwFeedAdMetadataViewModelHostMetadataAdBadgeDetailsLineContainerStyleStandard",
+    ".ytwAdBadgeViewModelHostIsClickableAdComponent",
+    ".ytwAdBadgeViewModelHostStyleStandardBrowse",
+    ".ytwAdDetailsLineViewModelHostIsClickableAdComponent",
+    ".ytwAdDetailsLineViewModelHostTextStyleStandardBrowse",
+    ".ytwFeedAdMetadataViewModelHostMenuStyleStandard",
+    ".ytwFeedAdMetadataViewModelHostMenuStyleStandardMenuPosAdjusted",
+    ".ytwTopLandscapeImageLayoutViewModelHostIsClickableAdComponent",
+    ".ytwTopLandscapeImageLayoutViewModelHostImageHoverOverlayContainerAdButtonHoverOverlay",
+    ".ytwAdButtonHoverOverlayViewModelHostIsClickableAdComponent",
+    ".ytwFeedAdMetadataViewModelHostTextsStyleStandardDescription",
+    ".ytwFeedAdMetadataViewModelHostNoTopPadding",
+    ".ytwFeedAdMetadataViewModelHostAvatarStyleStandard",
+    ".ytwAdButtonGroupViewModelHost",
+    ".ytwAdButtonGroupViewModelHostSecondaryButton",
+    ".ytwAdButtonGroupViewModelHostPrimaryButton"
   ],
 
   /* Physically removed from the DOM. Reserved for nodes that hold the page
@@ -202,7 +227,12 @@ var CB_FILTERS = {
     "adsEngagementPanelContentRenderer",
     "clientForecastingAdRenderer",
     "skipAdViewModel",
-    "skipAdButtonViewModel"
+    "skipAdButtonViewModel",
+    "inFeedAdLayoutRenderer",
+    "feedAdMetadataViewModel",
+    "adButtonHoverOverlayViewModel",
+    "adButtonGroupViewModel",
+    "videoAdTrackingRenderer"
   ],
     adGateReasons: [
       "Ad blockers are not allowed on YouTube",

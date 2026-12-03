@@ -78,7 +78,12 @@
     "adsEngagementPanelContentRenderer",
     "clientForecastingAdRenderer",
     "skipAdViewModel",
-    "skipAdButtonViewModel"
+    "skipAdButtonViewModel",
+    "inFeedAdLayoutRenderer",
+    "feedAdMetadataViewModel",
+    "adButtonHoverOverlayViewModel",
+    "adButtonGroupViewModel",
+    "videoAdTrackingRenderer"
   ];
 
   /* ---------------------------- ENFORCEMENT -----------------------------
